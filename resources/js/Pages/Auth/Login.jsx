@@ -5,8 +5,8 @@ import { useState } from 'react';
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const { data, setData, post, processing, errors } = useForm({
-        email: 'admin@sistema.com',
-        password: '123456',
+        email: '',
+        password: '',
         remember: true,
     });
 

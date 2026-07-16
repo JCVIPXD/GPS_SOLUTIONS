@@ -2,3 +2,20 @@
 !private/
 !public/
 !.gitignore
+!.claudgi
+
+# Archivos sensibles o pesados dentro de storage/app
+*.bak
+*.tmp
+*.temp
+*.log
+*.key
+*.pem
+*.p12
+*.sql
+*.zip
+*.tar
+*.gz
+*.dump
+*.sqlite
+*.sqlite3

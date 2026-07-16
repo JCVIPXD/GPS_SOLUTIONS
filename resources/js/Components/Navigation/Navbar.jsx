@@ -38,8 +38,8 @@ export default function Navbar({ darkMode, sidebarOpen, setSidebarOpen, toggleTh
                     </button>
 
                     <div className="hidden border-l border-gray-200 pl-2 sm:block dark:border-gray-700">
-                        <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{auth?.user?.name ?? 'Admin'}</p>
-                        <p className="text-[10px] text-gray-500 capitalize dark:text-gray-400">{String(auth?.user?.role ?? 'admin').toLowerCase()}</p>
+                        <p className="text-xs font-semibold text-gray-700 dark:text-gray-200">{auth?.user?.name ?? 'Usuario'}</p>
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400">{auth?.user?.roles?.[0] ?? 'Sin rol'}</p>
                     </div>
 
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-blue-600 text-xs font-bold text-white">

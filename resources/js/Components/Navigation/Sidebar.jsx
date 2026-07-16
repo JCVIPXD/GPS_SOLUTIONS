@@ -18,41 +18,44 @@ import {
     Wrench,
 } from 'lucide-react';
 
+// Cada item declara el permiso `<modulo>.ver` que el backend exige para su ruta
+// (routes/web.php). El item se oculta si el usuario no tiene ese permiso. La
+// seguridad real vive en backend; esto es solo experiencia de usuario (doc §9.1).
 const menuSections = [
     {
         title: 'Control Operativo',
         items: [
             { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-            { href: '/monitoreo', label: 'Monitoreo GPS', icon: MapPin },
-            { href: '/clientes', label: 'Clientes', icon: Users },
-            { href: '/vehiculos', label: 'Vehiculos GPS', icon: Truck },
-            { href: '/historial-tecnico', label: 'Historial Tecnico', icon: AlertTriangle },
+            { href: '/monitoreo', label: 'Monitoreo GPS', icon: MapPin, permission: 'monitoreo.ver' },
+            { href: '/clientes', label: 'Clientes', icon: Users, permission: 'clientes.ver' },
+            { href: '/vehiculos', label: 'Vehiculos GPS', icon: Truck, permission: 'vehiculos.ver' },
+            { href: '/historial-tecnico', label: 'Historial Tecnico', icon: AlertTriangle, permission: 'historial-tecnico.ver' },
         ],
     },
     {
         title: 'Comercial y Finanzas',
         items: [
-            { href: '/renovaciones', label: 'Renovaciones', icon: RefreshCw },
-            { href: '/pagos', label: 'Pagos', icon: FileCheck },
-            { href: '/cobranza', label: 'Cobranza', icon: CreditCard },
-            { href: '/contratos', label: 'Contratos', icon: FileText },
-            { href: '/certificados', label: 'Certificados', icon: FileCheck },
+            { href: '/renovaciones', label: 'Renovaciones', icon: RefreshCw, permission: 'renovaciones.ver' },
+            { href: '/pagos', label: 'Pagos', icon: FileCheck, permission: 'pagos.ver' },
+            { href: '/cobranza', label: 'Cobranza', icon: CreditCard, permission: 'cobranza.ver' },
+            { href: '/contratos', label: 'Contratos', icon: FileText, permission: 'contratos.ver' },
+            { href: '/certificados', label: 'Certificados', icon: FileCheck, permission: 'certificados.ver' },
         ],
     },
     {
         title: 'Soporte e Inventario',
         items: [
-            { href: '/camaras', label: 'Videovigilancia', icon: Camera },
-            { href: '/incidencias', label: 'Incidencias', icon: AlertTriangle },
-            { href: '/mantenimientos', label: 'Mantenimientos', icon: Wrench },
-            { href: '/inventario', label: 'Inventario', icon: Package },
+            { href: '/camaras', label: 'Videovigilancia', icon: Camera, permission: 'camaras.ver' },
+            { href: '/incidencias', label: 'Incidencias', icon: AlertTriangle, permission: 'incidencias.ver' },
+            { href: '/mantenimientos', label: 'Mantenimientos', icon: Wrench, permission: 'mantenimientos.ver' },
+            { href: '/inventario', label: 'Inventario', icon: Package, permission: 'inventario.ver' },
         ],
     },
     {
         title: 'Gobierno y Analitica',
         items: [
-            { href: '/auditoria', label: 'Auditoria', icon: Shield },
-            { href: '/reportes', label: 'Reportes', icon: BarChart3 },
+            { href: '/auditoria', label: 'Auditoria', icon: Shield, permission: 'auditoria.ver' },
+            { href: '/reportes', label: 'Reportes', icon: BarChart3, permission: 'reportes.ver' },
         ],
     },
 ];
@@ -60,6 +63,19 @@ const menuSections = [
 export default function Sidebar({ darkMode = false }) {
     const { auth } = usePage().props;
     const currentUrl = usePage().url;
+
+    const permissions = auth?.user?.permissions ?? [];
+    const rol = auth?.user?.roles?.[0] ?? 'Sin rol';
+
+    const can = (permission) => !permission || permissions.includes(permission);
+
+    // Solo se muestran los items permitidos; las secciones vacias se ocultan.
+    const visibleSections = menuSections
+        .map((section) => ({
+            ...section,
+            items: section.items.filter((item) => can(item.permission)),
+        }))
+        .filter((section) => section.items.length > 0);
 
     return (
         <div className="flex h-full w-64 flex-col border-r border-gray-200 bg-white text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-white">
@@ -74,14 +90,14 @@ export default function Sidebar({ darkMode = false }) {
                         {(auth?.user?.name ?? 'A').charAt(0)}
                     </div>
                     <div>
-                        <p className="text-xs font-semibold text-gray-900 dark:text-white">{auth?.user?.name ?? 'Admin'}</p>
-                        <p className="text-[10px] text-gray-500 capitalize dark:text-gray-400">{String(auth?.user?.role ?? 'admin').toLowerCase()}</p>
+                        <p className="text-xs font-semibold text-gray-900 dark:text-white">{auth?.user?.name ?? 'Usuario'}</p>
+                        <p className="text-[10px] text-gray-500 dark:text-gray-400">{rol}</p>
                     </div>
                 </div>
             </div>
 
             <nav className="sidebar-scroll flex-1 space-y-4 overflow-y-auto px-2 py-3">
-                {menuSections.map((section) => (
+                {visibleSections.map((section) => (
                     <div key={section.title}>
                         <p className="px-2 text-[10px] uppercase tracking-[0.18em] text-gray-500 dark:text-gray-500">{section.title}</p>
 

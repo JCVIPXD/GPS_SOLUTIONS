@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./vendor/**)",
+      "Read(./node_modules/**)",
+      "Read(./storage/framework/**)",
+      "Read(./storage/logs/**)",
+      "Read(./bootstrap/cache/**)",
+      "Read(./public/build/**)",
+      "Read(./public/hot)",
+      "Read(./.git/**)",
+      "Write(./vendor/**)",
+      "Write(./node_modules/**)"
+    ],
+    "allow": [
+      "Bash(php artisan:*)",
+      "Bash(composer:*)",
+      "Bash(npm run:*)",
+      "Bash(./vendor/bin/pest:*)",
+      "Bash(./vendor/bin/phpunit:*)",
+      "Bash(./vendor/bin/pint:*)"
+    ]
+  }
+}
