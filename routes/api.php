@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\GpsAlertController;
 use App\Http\Controllers\GpsAnalysisController;
+use App\Http\Controllers\GpsDeviceController;
 use App\Http\Controllers\GpsReportController;
 use App\Http\Controllers\GpsSessionController;
 use App\Http\Controllers\GpsTrackController;
@@ -28,6 +29,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['web', 'auth'])->prefix('gps')->group(function () {
     // Ingesta de puntos GPS.
     Route::post('/track', [GpsTrackController::class, 'store'])->name('gps.track.store');
+
+    // Dispositivos (listado para monitoreo en tiempo real).
+    Route::get('/devices', [GpsDeviceController::class, 'index'])->name('gps.devices.index');
 
     // Sesiones de rastreo.
     Route::post('/sessions', [GpsSessionController::class, 'store'])->name('gps.sessions.store');

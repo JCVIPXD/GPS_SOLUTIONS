@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Política de empresa soft-deleted: ver App\Models\Concerns\HasCompanyScope.
@@ -56,6 +57,20 @@ class GpsSession extends Model
     public function batches(): HasMany
     {
         return $this->hasMany(GpsBatch::class, 'session_id');
+    }
+
+    /**
+     * Ultimo punto GPS conocido de la sesion (por `timestamp`, desempatando
+     * por `id` si dos puntos comparten el mismo `timestamp` exacto).
+     *
+     * Usa `latestOfMany()` para resolverse con una unica subquery por
+     * relacion al hacer eager loading en cadena
+     * (`with('activeSession.latestPoint')`), evitando el problema N+1.
+     */
+    public function latestPoint(): HasOne
+    {
+        return $this->hasOne(GpsPoint::class, 'session_id')
+            ->latestOfMany(['timestamp', 'id']);
     }
 
     public function scopeActive(Builder $query): Builder

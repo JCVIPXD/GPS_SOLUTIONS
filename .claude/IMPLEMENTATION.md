@@ -8,7 +8,9 @@
 
 ---
 
-## Estado General: FASE 2.3 - GPS Controllers & API (✅ COMPLETADO)
+## Estado General: FASE 3.3 - Visualización GPS (mapa en vivo ✅ COMPLETADO, gráfico de velocidad pendiente)
+
+**Actualización 2026-07-23**: FASE 2.3 (backend) sigue 100% completa. Se agregó FASE 3.3 parcial (mapa en vivo + dispositivos + alertas + reportes en `/monitoreo`) y un endpoint nuevo `GET /api/gps/devices` (no estaba en el plan original, fue un gap descubierto en auditoría). Ver `.claude/PROGRESS.md` y `docs/DAILY_2026-07-23.md` para detalle completo.
 
 ### ✅ FASE 0: Technical Replanning (COMPLETADO)
 - Instalación inicial de Laravel 13 + Inertia
@@ -231,10 +233,10 @@
 - [ ] Cache de resultados
 
 ### 3.3 Visualización & Reportes
-- [ ] Dashboard con mapa (Leaflet/Google Maps)
-- [ ] Tabla de puntos GPS (paginated)
-- [ ] Gráfico de velocidad vs tiempo
-- [ ] Reporte PDF exportable
+- [x] Dashboard con mapa (Leaflet) — `/monitoreo`, `resources/js/Pages/Gps/Monitor.jsx` (2026-07-23), auto-refresco 15s, marcador por dispositivo con posición conocida
+- [x] Panel de dispositivos con estado/batería/última posición (reemplaza la "tabla de puntos GPS paginada" original por un listado de dispositivos, más útil para monitoreo en vivo)
+- [ ] Gráfico de velocidad vs tiempo — **bloqueado**: no existe endpoint que liste `GpsBatch`/`GpsAnalysis` por sesión (chart.js ya instalado, falta el dato)
+- [~] Reporte exportable — listado + descarga funcionando (`GET /api/gps/reports`, descarga por id); **generación de reporte nuevo desde la UI sigue pendiente** (requiere poder elegir un `analysis_id`, mismo bloqueo que el punto anterior)
 
 ---
 
@@ -243,15 +245,15 @@
 ### 4.1 Navigation & Layouts
 - [x] Navbar.jsx actualizado
 - [x] Sidebar.jsx con estructura
-- [ ] Layout responsivo
-- [ ] Dark mode (opcional)
+- [x] Layout responsivo — `resources/js/Layouts/AppLayout.jsx` ya lo resolvía antes de esta sesión, confirmado 2026-07-23 (sidebar colapsable en mobile, `lg:` breakpoints)
+- [x] Dark mode — ya implementado en `AppLayout.jsx` (toggle + persistencia en `localStorage` + `prefers-color-scheme`), confirmado 2026-07-23, no fue necesario tocarlo
 
 ### 4.2 Páginas principales
-- [ ] Dashboard (analytics GPS)
+- [ ] Dashboard (analytics GPS) — el Dashboard actual (`Pages/Dashboard/Index.jsx`) sigue sobre datos mock genéricos del negocio, no GPS
 - [ ] Gestión de empresas
 - [ ] Gestión de usuarios
 - [ ] Upload de archivos GPS
-- [ ] Visualización de análisis
+- [x] Visualización de análisis (parcial) — mapa en vivo + alertas + reportes en `/monitoreo` (2026-07-23); gráfico de velocidad/tiempo sigue pendiente (ver FASE 3.3)
 
 ### 4.3 Components reutilizables
 - [ ] Form inputs

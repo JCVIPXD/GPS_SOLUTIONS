@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\GpsMonitorController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -490,9 +491,13 @@ Route::middleware('auth')->group(function () {
         })->name('inventario.update');
     });
 
+    // Monitoreo GPS: pagina real (FASE 2.4), ya no forma parte del stub visual.
+    Route::get('/monitoreo', [GpsMonitorController::class, 'index'])
+        ->middleware('permission:monitoreo.ver')
+        ->name('modules.monitoreo');
+
     // Modulos visuales (placeholder). Cada uno exige su propio permiso `<modulo>.ver`.
     foreach ([
-        'monitoreo',
         'historial-tecnico',
         'cobranza',
         'camaras',

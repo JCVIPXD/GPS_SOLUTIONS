@@ -115,6 +115,97 @@ class GpsApiTest extends TestCase
         $response->assertForbidden();
     }
 
+    // --- GpsDeviceController ------------------------------------------------
+
+    public function test_get_gps_devices_lists_company_devices_with_active_session_and_last_point(): void
+    {
+        $point = GpsPoint::create([
+            'empresa_id' => $this->empresa->id,
+            'session_id' => $this->session->id,
+            'device_id' => $this->device->id,
+            'latitude' => -12.046,
+            'longitude' => -77.043,
+            'speed' => 42.5,
+            'timestamp' => now(),
+        ]);
+
+        $response = $this->actingAs($this->user)->getJson('/api/gps/devices');
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.id', $this->device->id);
+        $response->assertJsonPath('data.0.imei', $this->device->imei);
+        $response->assertJsonPath('data.0.active_session.id', $this->session->id);
+        $response->assertJsonPath('data.0.active_session.vehicle_id', $this->session->vehicle_id);
+        $response->assertJsonPath('data.0.active_session.last_point.id', $point->id);
+        $response->assertJsonPath('data.0.active_session.last_point.speed', 42.5);
+    }
+
+    public function test_get_gps_devices_returns_active_session_even_when_a_newer_ended_session_exists(): void
+    {
+        // Sesion activa vigente, iniciada antes.
+        $this->session->update(['started_at' => now()->subHour()]);
+
+        // Sesion finalizada mas reciente que la activa: no debe "ganar" la
+        // resolucion de `activeSession` por tener un `started_at` mayor.
+        GpsSession::create([
+            'empresa_id' => $this->empresa->id,
+            'device_id' => $this->device->id,
+            'vehicle_id' => 'VEH-1',
+            'started_at' => now(),
+            'ended_at' => now(),
+            'status' => 'ended',
+        ]);
+
+        $response = $this->actingAs($this->user)->getJson('/api/gps/devices');
+
+        $response->assertOk();
+        $response->assertJsonPath('data.0.id', $this->device->id);
+        $response->assertJsonPath('data.0.active_session.id', $this->session->id);
+        $response->assertJsonPath('data.0.active_session.status', 'active');
+    }
+
+    public function test_get_gps_devices_returns_null_session_when_device_has_no_active_session(): void
+    {
+        $idleDevice = GpsDevice::create([
+            'empresa_id' => $this->empresa->id,
+            'imei' => 'IMEI-API-IDLE',
+            'device_type' => 'simulator',
+            'status' => 'inactive',
+        ]);
+
+        $response = $this->actingAs($this->user)->getJson('/api/gps/devices');
+
+        $response->assertOk();
+        $response->assertJsonCount(2, 'data');
+
+        $idle = collect($response->json('data'))->firstWhere('id', $idleDevice->id);
+        $this->assertNotNull($idle);
+        $this->assertNull($idle['active_session']);
+    }
+
+    public function test_get_gps_devices_excludes_devices_from_other_empresa(): void
+    {
+        $otherEmpresa = Empresa::create([
+            'razon_social' => 'Otra Empresa Devices',
+            'ruc' => '20111222777',
+            'estado' => 'activo',
+        ]);
+
+        GpsDevice::create([
+            'empresa_id' => $otherEmpresa->id,
+            'imei' => 'IMEI-API-OTHER',
+            'device_type' => 'simulator',
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->getJson('/api/gps/devices');
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.id', $this->device->id);
+    }
+
     // --- GpsSessionController ------------------------------------------------
 
     public function test_post_gps_sessions_creates_session(): void
