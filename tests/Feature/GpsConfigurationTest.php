@@ -234,6 +234,68 @@ class GpsConfigurationTest extends TestCase
             ->assertJsonPath('props.vehicles.0.placa', 'ABC-123');
     }
 
+    public function test_configuration_page_exposes_only_whitelisted_device_and_vehicle_data(): void
+    {
+        $this->device->update([
+            'metadata' => ['access_token' => 'do-not-expose'],
+        ]);
+        $this->vehiculo->update([
+            'vin' => '1HGBH41JXMN109186',
+            'motor' => 'MOTOR-PRIVADO',
+        ]);
+
+        $installation = GpsInstallation::create([
+            'empresa_id' => $this->empresa->id,
+            'vehiculo_id' => $this->vehiculo->id,
+            'gps_device_id' => $this->device->id,
+            'imei' => $this->device->imei,
+            'sim' => '894302100000000001',
+            'operador' => 'CLARO',
+            'tecnologia' => '4G',
+            'fecha_instalacion' => now()->toDateString(),
+            'fecha_vencimiento' => now()->addYear()->toDateString(),
+            'precio_instalacion' => 250,
+            'precio_renovacion' => 150,
+            'observaciones_comerciales' => 'No exponer en configuración.',
+            'status' => 'installed',
+            'es_activa' => true,
+        ]);
+
+        $response = $this->actingAs($this->makeUser('Soporte Tecnico'))
+            ->withHeader('X-Inertia', 'true')
+            ->withHeader('X-Inertia-Version', hash_file('xxh128', public_path('build/manifest.json')))
+            ->get('/configuracion-gps');
+
+        $response->assertOk();
+
+        $this->assertSame([
+            'id' => $this->device->id,
+            'imei' => 'GPS-CONFIG-0001',
+            'device_type' => 'hardware_gps',
+            'status' => 'inactive',
+            'active_installation' => [
+                'id' => $installation->id,
+                'status' => 'installed',
+                'sim' => '894302100000000001',
+                'operador' => 'CLARO',
+                'tecnologia' => '4G',
+                'fecha_vencimiento' => now()->addYear()->toDateString(),
+                'vehicle' => [
+                    'id' => $this->vehiculo->id,
+                    'placa' => 'ABC-123',
+                    'marca' => 'Toyota',
+                    'modelo' => 'Hilux',
+                ],
+            ],
+        ], $response->json('props.devices.0'));
+        $this->assertSame([
+            'id' => $this->vehiculo->id,
+            'placa' => 'ABC-123',
+            'marca' => 'Toyota',
+            'modelo' => 'Hilux',
+        ], $response->json('props.vehicles.0'));
+    }
+
     public function test_operador_cannot_create_a_gps_device(): void
     {
         $this->actingAs($this->makeUser('Operador'))
@@ -281,6 +343,53 @@ class GpsConfigurationTest extends TestCase
             'device_type' => 'simulator',
             'status' => 'offline',
         ]);
+    }
+
+    public function test_soporte_cannot_change_imei_of_a_device_with_an_active_installation(): void
+    {
+        $installation = app(GpsInstallationService::class)->install(
+            $this->device,
+            $this->vehiculo,
+            $this->installationPayload(),
+        );
+
+        $this->actingAs($this->makeUser('Soporte Tecnico'))
+            ->from('/configuracion-gps')
+            ->patch("/configuracion-gps/dispositivos/{$this->device->id}", [
+                'imei' => 'GPS-CONFIG-CHANGED',
+                'device_type' => 'simulator',
+                'status' => 'offline',
+            ])
+            ->assertRedirect('/configuracion-gps')
+            ->assertSessionHasErrors('imei');
+
+        $this->assertSame('GPS-CONFIG-0001', $this->device->fresh()->imei);
+        $this->assertSame('GPS-CONFIG-0001', $installation->fresh()->imei);
+    }
+
+    public function test_soporte_can_update_non_imei_attributes_of_a_device_with_an_active_installation(): void
+    {
+        $installation = app(GpsInstallationService::class)->install(
+            $this->device,
+            $this->vehiculo,
+            $this->installationPayload(),
+        );
+
+        $this->actingAs($this->makeUser('Soporte Tecnico'))
+            ->patch("/configuracion-gps/dispositivos/{$this->device->id}", [
+                'imei' => 'GPS-CONFIG-0001',
+                'device_type' => 'simulator',
+                'status' => 'offline',
+            ])
+            ->assertRedirect(route('gps.configuration.index'));
+
+        $this->assertDatabaseHas('gps_devices', [
+            'id' => $this->device->id,
+            'imei' => 'GPS-CONFIG-0001',
+            'device_type' => 'simulator',
+            'status' => 'offline',
+        ]);
+        $this->assertSame('GPS-CONFIG-0001', $installation->fresh()->imei);
     }
 
     public function test_soporte_cannot_update_a_device_from_another_company(): void

@@ -12,6 +12,7 @@ use App\Models\Vehiculo;
 use App\Services\GpsInstallationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,11 +29,15 @@ class GpsConfigurationController extends Controller
                 ->byEmpresa($empresaId)
                 ->with('activeInstallation.vehiculo')
                 ->orderBy('imei')
-                ->get(),
+                ->get()
+                ->map(fn (GpsDevice $device): array => $this->deviceConfigurationData($device))
+                ->all(),
             'vehicles' => Vehiculo::query()
                 ->byEmpresa($empresaId)
                 ->orderBy('placa')
-                ->get(),
+                ->get()
+                ->map(fn (Vehiculo $vehicle): array => $this->vehicleConfigurationData($vehicle))
+                ->all(),
         ]);
     }
 
@@ -48,7 +53,16 @@ class GpsConfigurationController extends Controller
 
     public function updateDevice(UpdateGpsDeviceRequest $request, int $device): RedirectResponse
     {
-        $this->deviceForEmpresa($request, $device)->update($request->validated());
+        $device = $this->deviceForEmpresa($request, $device);
+        $attributes = $request->validated();
+
+        if ($attributes['imei'] !== $device->imei && $device->activeInstallation()->exists()) {
+            throw ValidationException::withMessages([
+                'imei' => 'No se puede cambiar el IMEI de un dispositivo con una instalación GPS activa.',
+            ]);
+        }
+
+        $device->update($attributes);
 
         return $this->redirectWithSuccess('Dispositivo GPS actualizado.');
     }
@@ -86,6 +100,45 @@ class GpsConfigurationController extends Controller
         return GpsDevice::query()
             ->byEmpresa($this->empresaId($request))
             ->findOrFail($deviceId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function deviceConfigurationData(GpsDevice $device): array
+    {
+        $installation = $device->activeInstallation;
+
+        return [
+            'id' => $device->id,
+            'imei' => $device->imei,
+            'device_type' => $device->device_type,
+            'status' => $device->status,
+            'active_installation' => $installation === null ? null : [
+                'id' => $installation->id,
+                'status' => $installation->status,
+                'sim' => $installation->sim,
+                'operador' => $installation->operador,
+                'tecnologia' => $installation->tecnologia,
+                'fecha_vencimiento' => $installation->fecha_vencimiento?->toDateString(),
+                'vehicle' => $installation->vehiculo === null
+                    ? null
+                    : $this->vehicleConfigurationData($installation->vehiculo),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{id: int, placa: string, marca: string, modelo: string}
+     */
+    private function vehicleConfigurationData(Vehiculo $vehicle): array
+    {
+        return [
+            'id' => $vehicle->id,
+            'placa' => $vehicle->placa,
+            'marca' => $vehicle->marca,
+            'modelo' => $vehicle->modelo,
+        ];
     }
 
     private function vehicleForEmpresa(Request $request, int $vehicleId): Vehiculo
