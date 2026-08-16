@@ -49,6 +49,7 @@ const menuSections = [
             { href: '/incidencias', label: 'Incidencias', icon: AlertTriangle, permission: 'incidencias.ver' },
             { href: '/mantenimientos', label: 'Mantenimientos', icon: Wrench, permission: 'mantenimientos.ver' },
             { href: '/inventario', label: 'Inventario', icon: Package, permission: 'inventario.ver' },
+            { href: '/configuracion-gps', label: 'Configuración GPS', icon: Settings, permission: 'vehiculos.ver' },
         ],
     },
     {
