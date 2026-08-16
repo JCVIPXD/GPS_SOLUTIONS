@@ -112,7 +112,7 @@ class GpsDevice extends Model
     public function scopeForMonitoring(Builder $query, int $empresaId): Builder
     {
         return $query->byEmpresa($empresaId)
-            ->with('activeSession.latestPoint')
+            ->with(['activeSession.latestPoint', 'activeInstallation.vehiculo'])
             ->orderBy('imei');
     }
 }

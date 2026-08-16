@@ -133,6 +133,10 @@ function deviceHasPosition(device) {
     return Boolean(point) && typeof point.latitude === 'number' && typeof point.longitude === 'number';
 }
 
+function deviceLabel(device) {
+    return device.active_installation?.vehicle?.placa ?? 'Sin vehículo asignado';
+}
+
 function deviceStatusBadge(device) {
     if (device.active_session?.status === 'active') {
         return { label: 'En linea', className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' };
@@ -350,7 +354,7 @@ function Monitor({ devices: initialDevices }) {
                                         <Marker key={device.id} position={[point.latitude, point.longitude]}>
                                             <Popup>
                                                 <div className="space-y-1 text-sm">
-                                                    <p className="font-semibold">{device.active_session.vehicle_id ?? device.imei}</p>
+                                                    <p className="font-semibold">{deviceLabel(device)}</p>
                                                     <p>Velocidad: {point.speed != null ? `${point.speed} km/h` : 'Sin dato'}</p>
                                                     <p>Ultimo punto: {formatDateTime(point.timestamp)}</p>
                                                 </div>
@@ -404,7 +408,7 @@ function Monitor({ devices: initialDevices }) {
                                                 >
                                                     <div className="flex items-center justify-between gap-2">
                                                         <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                                                            {device.active_session?.vehicle_id ?? device.imei}
+                                                            {deviceLabel(device)}
                                                         </p>
                                                         <span className={['rounded-full px-2 py-0.5 text-[11px] font-semibold', badge.className].join(' ')}>
                                                             {badge.label}

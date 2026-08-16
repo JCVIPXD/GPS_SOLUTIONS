@@ -8,10 +8,12 @@ use App\Models\GpsAlert;
 use App\Models\GpsAnalysis;
 use App\Models\GpsBatch;
 use App\Models\GpsDevice;
+use App\Models\GpsInstallation;
 use App\Models\GpsPoint;
 use App\Models\GpsReport;
 use App\Models\GpsSession;
 use App\Models\User;
+use App\Models\Vehiculo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -182,6 +184,55 @@ class GpsApiTest extends TestCase
         $idle = collect($response->json('data'))->firstWhere('id', $idleDevice->id);
         $this->assertNotNull($idle);
         $this->assertNull($idle['active_session']);
+    }
+
+    public function test_get_gps_devices_serializes_active_installation_vehicle_or_null(): void
+    {
+        $vehicle = Vehiculo::create([
+            'empresa_id' => $this->empresa->id,
+            'placa' => 'MON-123',
+            'marca' => 'Toyota',
+            'modelo' => 'Hilux',
+            'estado_servicio' => 'activo',
+        ]);
+
+        $installation = GpsInstallation::create([
+            'empresa_id' => $this->empresa->id,
+            'vehiculo_id' => $vehicle->id,
+            'gps_device_id' => $this->device->id,
+            'imei' => $this->device->imei,
+            'fecha_instalacion' => now()->toDateString(),
+            'fecha_vencimiento' => now()->addYear()->toDateString(),
+            'status' => 'installed',
+            'es_activa' => true,
+        ]);
+
+        $unassignedDevice = GpsDevice::create([
+            'empresa_id' => $this->empresa->id,
+            'imei' => 'IMEI-API-UNASSIGNED',
+            'device_type' => 'simulator',
+            'status' => 'inactive',
+        ]);
+
+        $response = $this->actingAs($this->user)->getJson('/api/gps/devices');
+
+        $response->assertOk();
+
+        $devices = collect($response->json('data'));
+        $installedDevice = $devices->firstWhere('id', $this->device->id);
+        $idleDevice = $devices->firstWhere('id', $unassignedDevice->id);
+
+        $this->assertArrayHasKey('active_installation', $installedDevice);
+        $this->assertSame([
+            'id' => $installation->id,
+            'status' => 'installed',
+            'vehicle' => [
+                'id' => $vehicle->id,
+                'placa' => 'MON-123',
+            ],
+        ], $installedDevice['active_installation']);
+        $this->assertArrayHasKey('active_installation', $idleDevice);
+        $this->assertNull($idleDevice['active_installation']);
     }
 
     public function test_get_gps_devices_excludes_devices_from_other_empresa(): void
