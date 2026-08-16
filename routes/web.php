@@ -647,9 +647,30 @@ if (! function_exists('gpsMockClientes')) {
                     })
                 : collect();
 
+            $hasVideovigilancia = Schema::hasTable('videovigilancias');
+            $videoColumns = $hasVideovigilancia
+                ? [
+                    'video.modelo_mdvr',
+                    'video.cantidad_camaras',
+                    'video.tipo_almacenamiento',
+                    'video.capacidad_almacenamiento',
+                    'video.sim_video',
+                    'video.operador_video',
+                    'video.costo_adicional_mensual',
+                ]
+                : [
+                    DB::raw('NULL as modelo_mdvr'),
+                    DB::raw('NULL as cantidad_camaras'),
+                    DB::raw('NULL as tipo_almacenamiento'),
+                    DB::raw('NULL as capacidad_almacenamiento'),
+                    DB::raw('NULL as sim_video'),
+                    DB::raw('NULL as operador_video'),
+                    DB::raw('NULL as costo_adicional_mensual'),
+                ];
+
             return DB::table('vehiculos as vehiculo')
                 ->join('gps_instalaciones as gps', 'gps.vehiculo_id', '=', 'vehiculo.id')
-                ->leftJoin('videovigilancias as video', 'video.vehiculo_id', '=', 'vehiculo.id')
+                ->when($hasVideovigilancia, fn ($query) => $query->leftJoin('videovigilancias as video', 'video.vehiculo_id', '=', 'vehiculo.id'))
                 ->select([
                     'vehiculo.id',
                     'vehiculo.cliente_id',
@@ -669,13 +690,7 @@ if (! function_exists('gpsMockClientes')) {
                     'gps.fecha_instalacion',
                     'gps.fecha_vencimiento',
                     'gps.precio_renovacion',
-                    'video.modelo_mdvr',
-                    'video.cantidad_camaras',
-                    'video.tipo_almacenamiento',
-                    'video.capacidad_almacenamiento',
-                    'video.sim_video',
-                    'video.operador_video',
-                    'video.costo_adicional_mensual',
+                    ...$videoColumns,
                 ])
                 ->whereNull('vehiculo.deleted_at')
                 ->orderBy('vehiculo.id')

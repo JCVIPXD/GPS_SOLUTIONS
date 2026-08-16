@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class AuthFlowTest extends TestCase
@@ -46,6 +47,17 @@ class AuthFlowTest extends TestCase
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get('/dashboard')->assertRedirect('/login');
+    }
+
+    public function test_authenticated_user_can_load_dashboard_without_optional_erp_tables(): void
+    {
+        $this->assertFalse(Schema::hasTable('videovigilancias'));
+        $this->assertFalse(Schema::hasTable('pagos'));
+        $this->assertFalse(Schema::hasTable('incidencias'));
+
+        $this->actingAs($this->makeUser('Administrador'))
+            ->get('/dashboard')
+            ->assertOk();
     }
 
     public function test_user_can_authenticate_and_access_is_audited(): void
