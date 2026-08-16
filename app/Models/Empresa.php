@@ -40,6 +40,21 @@ class Empresa extends Model
         return $this->hasMany(GpsDevice::class);
     }
 
+    public function clientes(): HasMany
+    {
+        return $this->hasMany(Cliente::class);
+    }
+
+    public function vehiculos(): HasMany
+    {
+        return $this->hasMany(Vehiculo::class);
+    }
+
+    public function gpsInstallations(): HasMany
+    {
+        return $this->hasMany(GpsInstallation::class);
+    }
+
     /**
      * Sesiones de rastreo GPS de la empresa.
      */
