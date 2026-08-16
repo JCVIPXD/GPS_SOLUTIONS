@@ -9,7 +9,9 @@ use App\Models\GpsInstallation;
 use App\Models\Vehiculo;
 use App\Services\GpsInstallationService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -152,6 +154,45 @@ class GpsConfigurationTest extends TestCase
         ]);
     }
 
+    public function test_database_rejects_two_active_installations_for_one_vehicle(): void
+    {
+        DB::table('gps_instalaciones')->insert($this->rawInstallationRow($this->device));
+
+        $this->expectException(QueryException::class);
+
+        DB::table('gps_instalaciones')->insert(
+            $this->rawInstallationRow($this->makeDevice('GPS-CONFIG-0004')),
+        );
+    }
+
+    public function test_vehiculo_model_rejects_cliente_from_other_empresa(): void
+    {
+        $otherEmpresa = Empresa::create([
+            'razon_social' => 'Empresa Cliente Ajena',
+            'ruc' => '20888888888',
+            'estado' => 'activo',
+        ]);
+
+        $otherCliente = Cliente::create([
+            'empresa_id' => $otherEmpresa->id,
+            'tipo_documento' => 'RUC',
+            'numero_documento' => '20777777777',
+            'razon_social' => 'Cliente Ajeno',
+            'estado' => 'activo',
+        ]);
+
+        $this->expectException(ValidationException::class);
+
+        Vehiculo::create([
+            'empresa_id' => $this->empresa->id,
+            'cliente_id' => $otherCliente->id,
+            'placa' => 'BAD-001',
+            'marca' => 'Toyota',
+            'modelo' => 'Yaris',
+            'estado_servicio' => 'activo',
+        ]);
+    }
+
     private function makeDevice(string $imei): GpsDevice
     {
         return GpsDevice::create([
@@ -171,5 +212,23 @@ class GpsConfigurationTest extends TestCase
             'fecha_instalacion' => now()->toDateString(),
             'fecha_vencimiento' => now()->addYear()->toDateString(),
         ], $overrides);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rawInstallationRow(GpsDevice $device): array
+    {
+        return [
+            'empresa_id' => $this->empresa->id,
+            'vehiculo_id' => $this->vehiculo->id,
+            'gps_device_id' => $device->id,
+            'imei' => $device->imei,
+            'fecha_vencimiento' => now()->addYear()->toDateString(),
+            'status' => 'installed',
+            'es_activa' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
     }
 }

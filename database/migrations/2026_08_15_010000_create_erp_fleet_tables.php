@@ -76,10 +76,18 @@ return new class extends Migration
                 $table->string('status', 20)->default('installed');
                 $table->boolean('es_activa')->default(true);
                 $table->timestamp('removed_at')->nullable();
+                $table->unsignedBigInteger('active_vehicle_id')->nullable()->virtualAs(
+                    "CASE WHEN es_activa = 1 AND status = 'installed' THEN vehiculo_id ELSE NULL END"
+                );
+                $table->unsignedBigInteger('active_device_id')->nullable()->virtualAs(
+                    "CASE WHEN es_activa = 1 AND status = 'installed' THEN gps_device_id ELSE NULL END"
+                );
                 $table->timestamps();
 
                 $table->index('imei');
                 $table->index('fecha_vencimiento');
+                $table->unique('active_vehicle_id', 'gps_instalaciones_active_vehicle_unique');
+                $table->unique('active_device_id', 'gps_instalaciones_active_device_unique');
             });
         }
     }

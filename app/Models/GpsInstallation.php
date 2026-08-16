@@ -67,7 +67,15 @@ class GpsInstallation extends Model
                 ]);
             }
 
+            $isActive = $installation->status === 'installed' && $installation->es_activa;
+
             if ($installation->gps_device_id === null) {
+                if ($isActive) {
+                    throw ValidationException::withMessages([
+                        'gps_device_id' => 'Una instalación GPS activa debe tener un dispositivo asociado.',
+                    ]);
+                }
+
                 return;
             }
 
@@ -85,7 +93,7 @@ class GpsInstallation extends Model
                 ]);
             }
 
-            if ($installation->status !== 'installed' || ! $installation->es_activa) {
+            if (! $isActive) {
                 return;
             }
 
