@@ -12,7 +12,6 @@ use App\Models\Vehiculo;
 use App\Services\GpsInstallationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -54,15 +53,7 @@ class GpsConfigurationController extends Controller
     public function updateDevice(UpdateGpsDeviceRequest $request, int $device): RedirectResponse
     {
         $device = $this->deviceForEmpresa($request, $device);
-        $attributes = $request->validated();
-
-        if ($attributes['imei'] !== $device->imei && $device->activeInstallation()->exists()) {
-            throw ValidationException::withMessages([
-                'imei' => 'No se puede cambiar el IMEI de un dispositivo con una instalación GPS activa.',
-            ]);
-        }
-
-        $device->update($attributes);
+        $this->installationService->updateDevice($device, $request->validated());
 
         return $this->redirectWithSuccess('Dispositivo GPS actualizado.');
     }

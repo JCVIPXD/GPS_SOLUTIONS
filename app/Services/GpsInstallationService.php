@@ -70,6 +70,38 @@ class GpsInstallationService
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateDevice(GpsDevice $device, array $attributes): GpsDevice
+    {
+        $attributes = Arr::only($attributes, ['imei', 'device_type', 'status']);
+
+        return DB::transaction(function () use ($attributes, $device): GpsDevice {
+            $lockedDevice = GpsDevice::query()->lockForUpdate()->findOrFail($device->id);
+            $imeiHasChanged = array_key_exists('imei', $attributes) && $attributes['imei'] !== $lockedDevice->imei;
+
+            if ($imeiHasChanged) {
+                $activeInstallation = GpsInstallation::query()
+                    ->byEmpresa($lockedDevice->empresa_id)
+                    ->active()
+                    ->where('gps_device_id', $lockedDevice->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($activeInstallation !== null) {
+                    throw ValidationException::withMessages([
+                        'imei' => 'No se puede cambiar el IMEI de un dispositivo con una instalación GPS activa.',
+                    ]);
+                }
+            }
+
+            $lockedDevice->update($attributes);
+
+            return $lockedDevice;
+        });
+    }
+
     public function suspend(GpsInstallation $installation): GpsInstallation
     {
         return DB::transaction(function () use ($installation): GpsInstallation {

@@ -132,6 +132,38 @@ class GpsConfigurationTest extends TestCase
         );
     }
 
+    public function test_installation_service_rejects_imei_change_when_device_has_active_installation(): void
+    {
+        app(GpsInstallationService::class)->install(
+            $this->device,
+            $this->vehiculo,
+            $this->installationPayload(),
+        );
+
+        $this->expectException(ValidationException::class);
+
+        app(GpsInstallationService::class)->updateDevice($this->device, [
+            'imei' => 'GPS-CONFIG-CHANGED',
+            'device_type' => 'simulator',
+            'status' => 'offline',
+        ]);
+    }
+
+    public function test_installation_service_uses_updated_imei_for_a_later_installation(): void
+    {
+        $service = app(GpsInstallationService::class);
+
+        $updatedDevice = $service->updateDevice($this->device, [
+            'imei' => 'GPS-CONFIG-UPDATED-BEFORE-INSTALL',
+            'device_type' => 'simulator',
+            'status' => 'active',
+        ]);
+        $installation = $service->install($updatedDevice, $this->vehiculo, $this->installationPayload());
+
+        $this->assertSame('GPS-CONFIG-UPDATED-BEFORE-INSTALL', $updatedDevice->imei);
+        $this->assertSame('GPS-CONFIG-UPDATED-BEFORE-INSTALL', $installation->imei);
+    }
+
     public function test_installation_model_rejects_a_second_active_assignment(): void
     {
         GpsInstallation::create([
