@@ -1,7 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Edit3, PackageCheck, PauseCircle, Plus, Radio, Save, Search, Trash2, Truck, Wrench, X } from 'lucide-react';
+import { Edit3, PackageCheck, PauseCircle, Plus, Radio, Save, Search, Trash2, Truck, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
+import InstallationWizard from '../../Components/Gps/InstallationWizard';
 import AppLayout from '../../Layouts/AppLayout';
 
 const deviceTypes = {
@@ -91,10 +92,6 @@ function Configuration({ devices = [], vehicles = [], selected_vehicle_id: selec
         () => vehicles.find((vehicle) => String(vehicle.id) === String(selectedVehicleId)) ?? null,
         [selectedVehicleId, vehicles],
     );
-    const selectedVehicle = useMemo(
-        () => vehicles.find((vehicle) => String(vehicle.id) === String(installationForm.data.vehiculo_id)) ?? null,
-        [installationForm.data.vehiculo_id, vehicles],
-    );
     const installedDevices = devices.length - availableDevices.length;
     const filteredDevices = useMemo(() => {
         const normalizedSearch = search.trim().toLocaleLowerCase('es-PE');
@@ -159,26 +156,24 @@ function Configuration({ devices = [], vehicles = [], selected_vehicle_id: selec
         deviceForm.clearErrors();
     }
 
-    function submitInstallation(event) {
-        event.preventDefault();
-
-        installationForm.post('/configuracion-gps/instalaciones', {
-            preserveScroll: true,
-            onSuccess: () => {
-                installationForm.reset();
-                installationForm.setData({
-                    gps_device_id: '',
-                    vehiculo_id: '',
-                    sim: '',
-                    operador: 'CLARO',
-                    tecnologia: '4G',
-                    fecha_instalacion: currentDate(),
-                    tipo_vigencia: 'anual',
-                    periodo_meses: 12,
-                    fecha_vencimiento: nextYearDate(),
-                });
-            },
+    function resetInstallationForm() {
+        installationForm.reset();
+        installationForm.setData({
+            gps_device_id: '',
+            vehiculo_id: '',
+            sim: '',
+            operador: 'CLARO',
+            tecnologia: '4G',
+            fecha_instalacion: currentDate(),
+            tipo_vigencia: 'anual',
+            periodo_meses: 12,
+            fecha_vencimiento: nextYearDate(),
         });
+    }
+
+    function clearSelectedVehicle() {
+        setInstallationData('vehiculo_id', '');
+        installationForm.clearErrors('vehiculo_id');
     }
 
     function updateInstallationStatus(installation, action) {
@@ -262,36 +257,7 @@ function Configuration({ devices = [], vehicles = [], selected_vehicle_id: selec
                             </div>
                         </form>
 
-                        {canCreate && <form onSubmit={submitInstallation} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-                            <div className="mb-5 flex items-start justify-between gap-4 border-b border-gray-200 pb-4 dark:border-gray-700">
-                                <div>
-                                    <h2 className="font-semibold text-gray-900 dark:text-white">Instalación en vehículo</h2>
-                                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Asigna un equipo disponible y registra conectividad y vigencia.</p>
-                                </div>
-                                <Wrench className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                            </div>
-                            {selectedVehicle && <div className="mb-4 flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-500/25 dark:bg-emerald-500/10">
-                                <div className="flex items-start gap-2.5">
-                                    <Truck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
-                                    <div>
-                                        <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">Unidad preparada para instalación</p>
-                                        <p className="mt-0.5 text-sm text-emerald-800 dark:text-emerald-200">{selectedVehicle.placa} · {selectedVehicle.marca} {selectedVehicle.modelo}</p>
-                                    </div>
-                                </div>
-                                <button type="button" onClick={() => { installationForm.setData('vehiculo_id', ''); installationForm.clearErrors('vehiculo_id'); }} className="inline-flex w-fit items-center gap-1 rounded-lg border border-emerald-300 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-500/35 dark:text-emerald-200 dark:hover:bg-emerald-500/15">
-                                    <X className="h-3.5 w-3.5" /> Cambiar unidad
-                                </button>
-                            </div>}
-                            <div className="grid gap-4 md:grid-cols-2">
-                                <label className="space-y-2"><span className="text-sm font-medium text-gray-700 dark:text-gray-200">Dispositivo disponible</span><select value={installationForm.data.gps_device_id} onChange={(event) => installationForm.setData('gps_device_id', event.target.value)} className={inputClassName} required><option value="">Selecciona un IMEI</option>{availableDevices.map((device) => <option key={device.id} value={device.id}>{device.imei}</option>)}</select><FieldError error={installationForm.errors.gps_device_id} /></label>
-                                <label className="space-y-2"><span className="text-sm font-medium text-gray-700 dark:text-gray-200">Vehículo</span><select value={installationForm.data.vehiculo_id} onChange={(event) => installationForm.setData('vehiculo_id', event.target.value)} className={inputClassName} required><option value="">Selecciona una placa</option>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.placa} · {vehicle.marca} {vehicle.modelo}</option>)}</select><FieldError error={installationForm.errors.vehiculo_id} /></label>
-                                <label className="space-y-2"><span className="text-sm font-medium text-gray-700 dark:text-gray-200">SIM</span><input value={installationForm.data.sim} onChange={(event) => installationForm.setData('sim', event.target.value)} className={inputClassName} placeholder="ICCID" /><FieldError error={installationForm.errors.sim} /></label>
-                                <label className="space-y-2"><span className="text-sm font-medium text-gray-700 dark:text-gray-200">Operador</span><select value={installationForm.data.operador} onChange={(event) => installationForm.setData('operador', event.target.value)} className={inputClassName}>{['CLARO', 'MOVISTAR', 'ENTEL', 'BITEL'].map((operator) => <option key={operator}>{operator}</option>)}</select><FieldError error={installationForm.errors.operador} /></label>
-                                <label className="space-y-2"><span className="text-sm font-medium text-gray-700 dark:text-gray-200">Instalación</span><input type="date" value={installationForm.data.fecha_instalacion} onChange={(event) => installationForm.setData('fecha_instalacion', event.target.value)} className={inputClassName} required /><FieldError error={installationForm.errors.fecha_instalacion} /></label>
-                                <label className="space-y-2"><span className="text-sm font-medium text-gray-700 dark:text-gray-200">Vigencia hasta</span><input type="date" value={installationForm.data.fecha_vencimiento} onChange={(event) => installationForm.setData('fecha_vencimiento', event.target.value)} className={inputClassName} required /><FieldError error={installationForm.errors.fecha_vencimiento} /></label>
-                                <div className="md:col-span-2"><FieldError error={installationForm.errors.tecnologia ?? installationForm.errors.tipo_vigencia ?? installationForm.errors.periodo_meses} /><button type="submit" disabled={installationForm.processing || availableDevices.length === 0} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"><Wrench className="h-4 w-4" />Registrar instalación</button></div>
-                            </div>
-                        </form>}
+                        {canCreate && <InstallationWizard availableDevices={availableDevices} devices={devices} vehicles={vehicles} form={installationForm} onClearVehicle={clearSelectedVehicle} onSuccess={resetInstallationForm} />}
                     </section>
                 )}
 
