@@ -19,9 +19,8 @@ function ClientesIndex({ clientes = [] }) {
         const normalizedTerm = searchTerm.toLowerCase();
 
         return (
-            cliente.razonSocial.toLowerCase().includes(normalizedTerm) ||
-            (cliente.ruc ?? '').includes(searchTerm) ||
-            (cliente.dni ?? '').includes(searchTerm) ||
+            cliente.razon_social.toLowerCase().includes(normalizedTerm) ||
+            (cliente.numero_documento ?? '').includes(searchTerm) ||
             (cliente.telefono ?? '').includes(searchTerm)
         );
     });
@@ -32,7 +31,7 @@ function ClientesIndex({ clientes = [] }) {
         { title: 'Morosos', value: clientes.filter((cliente) => cliente.estado === 'moroso').length, icon: TriangleAlert, color: 'red' },
         {
             title: 'Nuevos 30d',
-            value: clientes.filter((cliente) => new Date(cliente.createdAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length,
+            value: clientes.filter((cliente) => new Date(cliente.created_at) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)).length,
             icon: UserPlus,
             color: 'purple',
         },
@@ -119,10 +118,10 @@ function ClientesIndex({ clientes = [] }) {
                                 {filteredClientes.map((cliente) => (
                                     <tr key={cliente.id} className="transition hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                         <td className="px-6 py-4">
-                                            <p className="font-medium text-gray-900 dark:text-white">{cliente.razonSocial}</p>
+                                            <p className="font-medium text-gray-900 dark:text-white">{cliente.razon_social}</p>
                                             <p className="text-sm text-gray-500 dark:text-gray-400">{cliente.correo || 'Sin correo registrado'}</p>
                                         </td>
-                                        <td className="px-6 py-4 text-gray-700 dark:text-gray-200">{cliente.ruc || cliente.dni || '-'}</td>
+                                        <td className="px-6 py-4 text-gray-700 dark:text-gray-200">{cliente.tipo_documento} {cliente.numero_documento}</td>
                                         <td className="px-6 py-4 text-gray-700 dark:text-gray-200">{cliente.telefono || '-'}</td>
                                         <td className="px-6 py-4">
                                             <span className={['px-2 py-1 text-xs font-semibold rounded-full', getEstadoBadgeClass(cliente.estado)].join(' ')}>

@@ -7,7 +7,7 @@ import { formatDate, getEstadoBadgeClass, getEstadoLabel } from '../../utils/for
 function ClientesShow({ cliente, vehiculos = [] }) {
     return (
         <>
-            <Head title={cliente.razonSocial} />
+            <Head title={cliente.razon_social} />
 
             <div className="space-y-6">
                 <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -16,8 +16,8 @@ function ClientesShow({ cliente, vehiculos = [] }) {
                             <ArrowLeft className="h-5 w-5" />
                         </Link>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{cliente.razonSocial}</h1>
-                            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{cliente.ruc || cliente.dni || 'Sin documento registrado'}</p>
+                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{cliente.razon_social}</h1>
+                            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{cliente.tipo_documento} {cliente.numero_documento}</p>
                         </div>
                     </div>
 
@@ -35,7 +35,7 @@ function ClientesShow({ cliente, vehiculos = [] }) {
                         </div>
                         <p className="mt-3 text-gray-700 dark:text-gray-200">{cliente.telefono || 'Sin telefono registrado'}</p>
                         <p className="text-sm text-gray-500 dark:text-gray-400">{cliente.correo || 'Sin correo registrado'}</p>
-                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Contacto pagos: {cliente.contactoPagos || '-'}</p>
+                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Contacto pagos: {cliente.contacto_pagos || '-'}</p>
                     </article>
 
                     <article className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
@@ -56,7 +56,7 @@ function ClientesShow({ cliente, vehiculos = [] }) {
                                 {getEstadoLabel(cliente.estado)}
                             </span>
                         </div>
-                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Cliente desde: {formatDate(cliente.createdAt)}</p>
+                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Cliente desde: {formatDate(cliente.created_at)}</p>
                     </article>
                 </section>
 
@@ -79,11 +79,11 @@ function ClientesShow({ cliente, vehiculos = [] }) {
                                 <div key={vehiculo.id} className="flex flex-col gap-3 px-4 py-4 transition hover:bg-gray-50 dark:hover:bg-gray-800/50 sm:flex-row sm:items-center sm:justify-between">
                                     <div>
                                         <p className="font-medium text-gray-900 dark:text-white">{vehiculo.placa}</p>
-                                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{vehiculo.marca} {vehiculo.modelo} {vehiculo.ano}</p>
+                                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{vehiculo.marca} {vehiculo.modelo} {vehiculo.anio}</p>
                                     </div>
                                     <div className="flex items-center gap-3">
-                                        <span className={['inline-flex rounded-full px-2 py-1 text-xs font-semibold', getEstadoBadgeClass(vehiculo.estado)].join(' ')}>
-                                            {getEstadoLabel(vehiculo.estado)}
+                                        <span className={['inline-flex rounded-full px-2 py-1 text-xs font-semibold', getEstadoBadgeClass(vehiculo.estado_servicio)].join(' ')}>
+                                            {getEstadoLabel(vehiculo.estado_servicio)}
                                         </span>
                                         <Link href={`/vehiculos/expediente/${vehiculo.id}`} className="text-sm font-medium text-blue-600 transition hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200">
                                             Ver expediente

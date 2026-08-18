@@ -4,13 +4,14 @@ import { ArrowLeft, Save } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
 
 const emptyCliente = {
-    razonSocial: '',
-    ruc: '',
-    dni: '',
+    tipo_documento: 'RUC',
+    numero_documento: '',
+    razon_social: '',
+    nombre_comercial: '',
     direccion: '',
     telefono: '',
     correo: '',
-    contactoPagos: '',
+    contacto_pagos: '',
     estado: 'activo',
 };
 
@@ -21,6 +22,14 @@ function ClientesForm({ cliente, mode }) {
 
     const handleSubmit = (event) => {
         event.preventDefault();
+
+        if (mode === 'edit') {
+            form.patch(`/clientes/${cliente.id}`);
+
+            return;
+        }
+
+        form.post('/clientes');
     };
 
     return (
@@ -34,7 +43,7 @@ function ClientesForm({ cliente, mode }) {
                     </Link>
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{title}</h1>
-                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Formulario alineado al frontend original.</p>
+                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Datos comerciales y de contacto del cliente.</p>
                     </div>
                 </section>
 
@@ -42,17 +51,19 @@ function ClientesForm({ cliente, mode }) {
                     <div className="grid gap-4 md:grid-cols-2">
                         <div className="md:col-span-2">
                             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Razon social</label>
-                            <input value={form.data.razonSocial} onChange={(event) => form.setData('razonSocial', event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" />
+                            <input value={form.data.razon_social} onChange={(event) => form.setData('razon_social', event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" required />
+                            {form.errors.razon_social && <p className="mt-1 text-xs text-red-600">{form.errors.razon_social}</p>}
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">RUC</label>
-                            <input value={form.data.ruc || ''} onChange={(event) => form.setData('ruc', event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" />
+                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Tipo de documento</label>
+                            <select value={form.data.tipo_documento} onChange={(event) => form.setData('tipo_documento', event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"><option value="RUC">RUC</option><option value="DNI">DNI</option><option value="CE">CE</option><option value="PASAPORTE">Pasaporte</option></select>
                         </div>
 
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">DNI</label>
-                            <input value={form.data.dni || ''} onChange={(event) => form.setData('dni', event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" />
+                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Número de documento</label>
+                            <input value={form.data.numero_documento || ''} onChange={(event) => form.setData('numero_documento', event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" required />
+                            {form.errors.numero_documento && <p className="mt-1 text-xs text-red-600">{form.errors.numero_documento}</p>}
                         </div>
 
                         <div className="md:col-span-2">
@@ -72,7 +83,7 @@ function ClientesForm({ cliente, mode }) {
 
                         <div className="md:col-span-2">
                             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">Contacto pagos</label>
-                            <input value={form.data.contactoPagos || ''} onChange={(event) => form.setData('contactoPagos', event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" />
+                            <input value={form.data.contacto_pagos || ''} onChange={(event) => form.setData('contacto_pagos', event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100" />
                         </div>
 
                         <div className="md:col-span-2">
@@ -90,7 +101,7 @@ function ClientesForm({ cliente, mode }) {
                         <Link href="/clientes" className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
                             Cancelar
                         </Link>
-                        <button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+                        <button type="submit" disabled={form.processing} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
                             <Save className="h-4 w-4" />
                             {mode === 'edit' ? 'Guardar cambios' : 'Guardar cliente'}
                         </button>

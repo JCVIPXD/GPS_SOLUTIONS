@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\GpsCommissioningController;
 use App\Http\Controllers\GpsConfigurationController;
 use App\Http\Controllers\GpsMonitorController;
@@ -55,46 +56,20 @@ Route::middleware('auth')->group(function () {
 
     // Clientes
     Route::middleware('permission:clientes.ver')->group(function () {
-        Route::get('/clientes', function () {
-            return Inertia::render('Clientes/Index', [
-                'clientes' => gpsMockClientes(),
-            ]);
-        })->name('clientes.index');
+        Route::get('/clientes', [ClienteController::class, 'index'])->name('clientes.index');
 
-        Route::get('/clientes/nuevo', function () {
-            return Inertia::render('Clientes/Form', [
-                'mode' => 'create',
-                'cliente' => null,
-            ]);
-        })->name('clientes.create');
+        Route::get('/clientes/nuevo', [ClienteController::class, 'create'])->name('clientes.create');
 
-        Route::get('/clientes/{id}/editar', function (int $id) {
-            $cliente = collect(gpsMockClientes())->firstWhere('id', $id);
+        Route::get('/clientes/{cliente}/editar', [ClienteController::class, 'edit'])->name('clientes.edit');
 
-            abort_if(! $cliente, 404);
-
-            return Inertia::render('Clientes/Form', [
-                'mode' => 'edit',
-                'cliente' => $cliente,
-            ]);
-        })->name('clientes.edit');
-
-        Route::get('/clientes/{id}', function (int $id) {
-            $cliente = collect(gpsMockClientes())->firstWhere('id', $id);
-
-            abort_if(! $cliente, 404);
-
-            $vehiculos = array_values(array_filter(
-                gpsMockVehiculos(),
-                fn (array $vehiculo) => $vehiculo['clienteId'] === $id,
-            ));
-
-            return Inertia::render('Clientes/Show', [
-                'cliente' => $cliente,
-                'vehiculos' => $vehiculos,
-            ]);
-        })->name('clientes.show');
+        Route::get('/clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
     });
+
+    Route::middleware('permission:clientes.crear')->post('/clientes', [ClienteController::class, 'store'])
+        ->name('clientes.store');
+
+    Route::middleware('permission:clientes.editar')->patch('/clientes/{cliente}', [ClienteController::class, 'update'])
+        ->name('clientes.update');
 
     // Vehiculos
     Route::middleware('permission:vehiculos.ver')->group(function () {
