@@ -23,6 +23,19 @@ class GpsDeviceResource extends JsonResource
             'status' => $this->status,
             'battery_level' => $this->battery_level,
             'last_ping_at' => $this->last_ping_at?->toIso8601String(),
+            'active_installation' => $this->whenLoaded(
+                'activeInstallation',
+                fn () => $this->activeInstallation === null ? null : [
+                    'id' => $this->activeInstallation->id,
+                    'status' => $this->activeInstallation->status,
+                    'vehicle' => $this->activeInstallation->relationLoaded('vehiculo') && $this->activeInstallation->vehiculo !== null
+                        ? [
+                            'id' => $this->activeInstallation->vehiculo->id,
+                            'placa' => $this->activeInstallation->vehiculo->placa,
+                        ]
+                        : null,
+                ],
+            ),
             'active_session' => $this->whenLoaded(
                 'activeSession',
                 fn () => $this->activeSession === null ? null : [

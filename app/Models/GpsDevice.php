@@ -51,6 +51,19 @@ class GpsDevice extends Model
         return $this->hasMany(GpsPoint::class, 'device_id');
     }
 
+    public function installations(): HasMany
+    {
+        return $this->hasMany(GpsInstallation::class, 'gps_device_id');
+    }
+
+    public function activeInstallation(): HasOne
+    {
+        return $this->hasOne(GpsInstallation::class, 'gps_device_id')
+            ->ofMany(['id' => 'MAX'], fn (Builder $query) => $query
+                ->where('status', 'installed')
+                ->where('es_activa', true));
+    }
+
     /**
      * Sesion de rastreo activa mas reciente del dispositivo (si existe).
      *
@@ -99,7 +112,7 @@ class GpsDevice extends Model
     public function scopeForMonitoring(Builder $query, int $empresaId): Builder
     {
         return $query->byEmpresa($empresaId)
-            ->with('activeSession.latestPoint')
+            ->with(['activeSession.latestPoint', 'activeInstallation.vehiculo'])
             ->orderBy('imei');
     }
 }
