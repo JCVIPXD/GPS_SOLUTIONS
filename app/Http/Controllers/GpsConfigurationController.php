@@ -68,9 +68,11 @@ class GpsConfigurationController extends Controller
         $device = $this->deviceForEmpresa($request, (int) $request->validated('gps_device_id'));
         $vehicle = $this->vehicleForEmpresa($request, (int) $request->validated('vehiculo_id'));
 
-        $this->installationService->install($device, $vehicle, $request->validated());
+        $installation = $this->installationService->install($device, $vehicle, $request->validated());
 
-        return $this->redirectWithSuccess('Instalación GPS registrada.');
+        return redirect()
+            ->route('gps.configuration.installations.commission', ['installation' => $installation->id])
+            ->with('success', 'Instalación GPS registrada.');
     }
 
     public function suspendInstallation(UpdateGpsInstallationStatusRequest $request, int $installation): RedirectResponse

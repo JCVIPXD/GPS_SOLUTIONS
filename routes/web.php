@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\GpsCommissioningController;
 use App\Http\Controllers\GpsConfigurationController;
 use App\Http\Controllers\GpsMonitorController;
 use Illuminate\Http\Request;
@@ -502,6 +503,8 @@ Route::middleware('auth')->group(function () {
     // Configuración e instalación GPS: el módulo reutiliza los permisos de vehículos.
     Route::middleware('permission:vehiculos.ver')->get('/configuracion-gps', [GpsConfigurationController::class, 'index'])
         ->name('gps.configuration.index');
+    Route::middleware('permission:vehiculos.ver')->get('/configuracion-gps/instalaciones/{installation}/comision', [GpsCommissioningController::class, 'show'])
+        ->name('gps.configuration.installations.commission');
 
     Route::middleware('permission:vehiculos.crear')->group(function (): void {
         Route::post('/configuracion-gps/dispositivos', [GpsConfigurationController::class, 'storeDevice'])

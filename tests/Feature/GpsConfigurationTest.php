@@ -471,9 +471,13 @@ class GpsConfigurationTest extends TestCase
 
     public function test_soporte_can_install_a_company_device_on_a_company_vehicle(): void
     {
-        $this->actingAs($this->makeUser('Soporte Tecnico'))
+        $response = $this->actingAs($this->makeUser('Soporte Tecnico'))
             ->post('/configuracion-gps/instalaciones', $this->installationRequestPayload())
-            ->assertRedirect(route('gps.configuration.index'));
+            ->assertRedirect();
+
+        $installation = GpsInstallation::query()->sole();
+
+        $response->assertRedirect(route('gps.configuration.installations.commission', ['installation' => $installation->id]));
 
         $this->assertDatabaseHas('gps_instalaciones', [
             'empresa_id' => $this->empresa->id,
