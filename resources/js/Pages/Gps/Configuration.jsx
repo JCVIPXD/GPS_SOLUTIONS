@@ -1,6 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Edit3, PackageCheck, PauseCircle, Plus, Radio, Save, Search, Trash2, Truck, Wrench, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -60,7 +60,7 @@ function FieldError({ error }) {
     return <p className="text-xs text-red-600 dark:text-red-300">{error}</p>;
 }
 
-function Configuration({ devices = [], vehicles = [], flash = {}, auth = {} }) {
+function Configuration({ devices = [], vehicles = [], selected_vehicle_id: selectedVehicleId = null, flash = {}, auth = {} }) {
     const [search, setSearch] = useState('');
     const [editingDevice, setEditingDevice] = useState(null);
     const permissions = auth?.user?.permissions ?? [];
@@ -84,8 +84,17 @@ function Configuration({ devices = [], vehicles = [], flash = {}, auth = {} }) {
         fecha_vencimiento: nextYearDate(),
     });
     const installationActionForm = useForm({});
+    const setInstallationData = installationForm.setData;
 
     const availableDevices = useMemo(() => devices.filter((device) => !activeInstallation(device)), [devices]);
+    const requestedVehicle = useMemo(
+        () => vehicles.find((vehicle) => String(vehicle.id) === String(selectedVehicleId)) ?? null,
+        [selectedVehicleId, vehicles],
+    );
+    const selectedVehicle = useMemo(
+        () => vehicles.find((vehicle) => String(vehicle.id) === String(installationForm.data.vehiculo_id)) ?? null,
+        [installationForm.data.vehiculo_id, vehicles],
+    );
     const installedDevices = devices.length - availableDevices.length;
     const filteredDevices = useMemo(() => {
         const normalizedSearch = search.trim().toLocaleLowerCase('es-PE');
@@ -109,6 +118,12 @@ function Configuration({ devices = [], vehicles = [], flash = {}, auth = {} }) {
             return searchableValues.some((value) => String(value ?? '').toLocaleLowerCase('es-PE').includes(normalizedSearch));
         });
     }, [devices, search]);
+
+    useEffect(() => {
+        if (requestedVehicle) {
+            setInstallationData('vehiculo_id', String(requestedVehicle.id));
+        }
+    }, [requestedVehicle, setInstallationData]);
 
     function resetDeviceForm() {
         setEditingDevice(null);
@@ -255,6 +270,18 @@ function Configuration({ devices = [], vehicles = [], flash = {}, auth = {} }) {
                                 </div>
                                 <Wrench className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                             </div>
+                            {selectedVehicle && <div className="mb-4 flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                                <div className="flex items-start gap-2.5">
+                                    <Truck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
+                                    <div>
+                                        <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">Unidad preparada para instalación</p>
+                                        <p className="mt-0.5 text-sm text-emerald-800 dark:text-emerald-200">{selectedVehicle.placa} · {selectedVehicle.marca} {selectedVehicle.modelo}</p>
+                                    </div>
+                                </div>
+                                <button type="button" onClick={() => { installationForm.setData('vehiculo_id', ''); installationForm.clearErrors('vehiculo_id'); }} className="inline-flex w-fit items-center gap-1 rounded-lg border border-emerald-300 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-500/35 dark:text-emerald-200 dark:hover:bg-emerald-500/15">
+                                    <X className="h-3.5 w-3.5" /> Cambiar unidad
+                                </button>
+                            </div>}
                             <div className="grid gap-4 md:grid-cols-2">
                                 <label className="space-y-2"><span className="text-sm font-medium text-gray-700 dark:text-gray-200">Dispositivo disponible</span><select value={installationForm.data.gps_device_id} onChange={(event) => installationForm.setData('gps_device_id', event.target.value)} className={inputClassName} required><option value="">Selecciona un IMEI</option>{availableDevices.map((device) => <option key={device.id} value={device.id}>{device.imei}</option>)}</select><FieldError error={installationForm.errors.gps_device_id} /></label>
                                 <label className="space-y-2"><span className="text-sm font-medium text-gray-700 dark:text-gray-200">Vehículo</span><select value={installationForm.data.vehiculo_id} onChange={(event) => installationForm.setData('vehiculo_id', event.target.value)} className={inputClassName} required><option value="">Selecciona una placa</option>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.placa} · {vehicle.marca} {vehicle.modelo}</option>)}</select><FieldError error={installationForm.errors.vehiculo_id} /></label>

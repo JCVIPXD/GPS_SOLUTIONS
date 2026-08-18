@@ -266,6 +266,42 @@ class GpsConfigurationTest extends TestCase
             ->assertJsonPath('props.vehicles.0.placa', 'ABC-123');
     }
 
+    public function test_configuration_selects_a_vehicle_from_the_current_empresa_when_requested(): void
+    {
+        $this->actingAs($this->makeUser('Soporte Tecnico'))
+            ->withHeader('X-Inertia', 'true')
+            ->withHeader('X-Inertia-Version', hash_file('xxh128', public_path('build/manifest.json')))
+            ->get("/configuracion-gps?vehiculo_id={$this->vehiculo->id}")
+            ->assertOk()
+            ->assertJsonPath('props.selected_vehicle_id', $this->vehiculo->id);
+    }
+
+    public function test_configuration_ignores_a_selected_vehicle_from_another_empresa(): void
+    {
+        $otherEmpresa = Empresa::create([
+            'razon_social' => 'Empresa Ajena Seleccion',
+            'ruc' => '20222222222',
+            'estado' => 'activo',
+        ]);
+
+        $otherVehicle = Vehiculo::create([
+            'empresa_id' => $otherEmpresa->id,
+            'placa' => 'XYZ-123',
+            'marca' => 'Volvo',
+            'modelo' => 'FH',
+            'estado_servicio' => 'activo',
+        ]);
+
+        $this->actingAs($this->makeUser('Soporte Tecnico'))
+            ->withHeader('X-Inertia', 'true')
+            ->withHeader('X-Inertia-Version', hash_file('xxh128', public_path('build/manifest.json')))
+            ->get("/configuracion-gps?vehiculo_id={$otherVehicle->id}")
+            ->assertOk()
+            ->assertJsonPath('props.selected_vehicle_id', null)
+            ->assertJsonCount(1, 'props.vehicles')
+            ->assertJsonPath('props.vehicles.0.id', $this->vehiculo->id);
+    }
+
     public function test_configuration_page_exposes_only_whitelisted_device_and_vehicle_data(): void
     {
         $this->device->update([

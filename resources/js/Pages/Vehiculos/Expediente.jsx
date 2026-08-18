@@ -5,8 +5,11 @@ import AppLayout from '../../Layouts/AppLayout';
 import { formatCurrency, formatDate, getDaysRemaining, getEstadoBadgeClass, getEstadoLabel } from '../../utils/formatters';
 
 function VehiculosExpediente({ vehiculo }) {
-    const { flash } = usePage().props;
+    const { flash, auth = {} } = usePage().props;
     const diasRestantes = getDaysRemaining(vehiculo.fechaVencimiento);
+    const permissions = auth?.user?.permissions ?? [];
+    const canViewVehicles = permissions.includes('vehiculos.ver');
+    const canCreateVehicles = permissions.includes('vehiculos.crear');
 
     return (
         <>
@@ -31,6 +34,10 @@ function VehiculosExpediente({ vehiculo }) {
                     </div>
 
                     <div className="flex flex-wrap gap-2">
+                        {canViewVehicles && <Link href={`/configuracion-gps?vehiculo_id=${vehiculo.id}`} className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200 dark:hover:bg-emerald-500/15">
+                            <Wifi className="h-4 w-4" />
+                            <span>Gestionar GPS{canCreateVehicles ? ' · Preparar instalación' : ''}</span>
+                        </Link>}
                         <Link href={`/vehiculos/${vehiculo.id}/editar`} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
                             <FileText className="h-4 w-4" />
                             Editar

@@ -22,6 +22,11 @@ class GpsConfigurationController extends Controller
     public function index(Request $request): Response
     {
         $empresaId = $this->empresaId($request);
+        $vehicles = Vehiculo::query()
+            ->byEmpresa($empresaId)
+            ->orderBy('placa')
+            ->get();
+        $requestedVehicleId = $request->integer('vehiculo_id');
 
         return Inertia::render('Gps/Configuration', [
             'devices' => GpsDevice::query()
@@ -31,12 +36,12 @@ class GpsConfigurationController extends Controller
                 ->get()
                 ->map(fn (GpsDevice $device): array => $this->deviceConfigurationData($device))
                 ->all(),
-            'vehicles' => Vehiculo::query()
-                ->byEmpresa($empresaId)
-                ->orderBy('placa')
-                ->get()
+            'vehicles' => $vehicles
                 ->map(fn (Vehiculo $vehicle): array => $this->vehicleConfigurationData($vehicle))
                 ->all(),
+            'selected_vehicle_id' => $vehicles->contains('id', $requestedVehicleId)
+                ? $requestedVehicleId
+                : null,
         ]);
     }
 
