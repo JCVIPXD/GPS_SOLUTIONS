@@ -10,8 +10,8 @@ function VehiculosIndex({ vehiculos = [] }) {
 
     const filteredVehiculos = vehiculos.filter((vehiculo) =>
         vehiculo.placa.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        vehiculo.cliente?.razonSocial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        vehiculo.imei?.includes(searchTerm),
+        vehiculo.cliente?.razon_social?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        vehiculo.instalacion_gps?.imei?.includes(searchTerm),
     );
 
     return (
@@ -64,19 +64,17 @@ function VehiculosIndex({ vehiculos = [] }) {
                                 <div>
                                     <div className="flex flex-wrap items-center gap-2">
                                         <h2 className="text-lg font-bold text-gray-900 dark:text-white">{vehiculo.placa}</h2>
-                                        <span className={['rounded-full px-2 py-0.5 text-xs font-semibold', getEstadoBadgeClass(vehiculo.estado)].join(' ')}>
-                                            {getEstadoLabel(vehiculo.estado)}
+                                        <span className={['rounded-full px-2 py-0.5 text-xs font-semibold', getEstadoBadgeClass(vehiculo.estado_servicio)].join(' ')}>
+                                            {getEstadoLabel(vehiculo.estado_servicio)}
                                         </span>
                                     </div>
-                                    <p className="text-sm text-gray-500 dark:text-gray-400">{vehiculo.marca} {vehiculo.modelo} {vehiculo.ano} - {vehiculo.color}</p>
-                                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">Cliente: {vehiculo.cliente?.razonSocial}</p>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">{vehiculo.marca} {vehiculo.modelo} {vehiculo.anio} - {vehiculo.color || 'Color no registrado'}</p>
+                                    <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">Cliente: {vehiculo.cliente?.razon_social}</p>
                                     <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
-                                        <span className="inline-flex items-center gap-1"><Wifi className="h-3 w-3 text-green-500" />IMEI: {vehiculo.imei}</span>
-                                        <span>SIM: {vehiculo.simCard?.slice(-6)}</span>
+                                        <span className="inline-flex items-center gap-1"><Wifi className="h-3 w-3 text-green-500" />{vehiculo.instalacion_gps ? `IMEI: ${vehiculo.instalacion_gps.imei}` : 'GPS pendiente de instalar'}</span>
+                                        {vehiculo.instalacion_gps?.sim && <span>SIM: {vehiculo.instalacion_gps.sim.slice(-6)}</span>}
                                     </div>
-                                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                                        Vence: {formatDate(vehiculo.fechaVencimiento)} ({getDaysRemaining(vehiculo.fechaVencimiento)} dias)
-                                    </p>
+                                    {vehiculo.instalacion_gps?.fecha_vencimiento && <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Vence: {formatDate(vehiculo.instalacion_gps.fecha_vencimiento)} ({getDaysRemaining(vehiculo.instalacion_gps.fecha_vencimiento)} días)</p>}
                                 </div>
 
                                 <Link href={`/vehiculos/expediente/${vehiculo.id}`} className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50 dark:hover:bg-blue-950/30">

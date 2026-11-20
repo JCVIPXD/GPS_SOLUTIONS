@@ -1,0 +1,65 @@
+# Git & VCS
+.git/
+.github/
+.worktrees/
+.gitignore
+.gitattributes
+
+# Development tools & AI agents
+.claude/
+.codex/
+CLAUDE.md
+AGENTS.md
+laravel-claude-setup.zip
+
+# IDE & Editor configs
+.idea/
+.vscode/
+.editorconfig
+
+# Dependencies
+node_modules/
+vendor/
+
+# Environment files
+.env
+.env.backup
+.env.production
+.env.local
+.env.*.local
+
+# Testing & Cache
+tests/
+phpunit.xml
+.phpunit.result.cache
+
+# Logs & Framework cache
+storage/logs/*
+!storage/logs/.gitignore
+storage/framework/cache/*
+!storage/framework/cache/.gitignore
+storage/framework/sessions/*
+!storage/framework/sessions/.gitignore
+storage/framework/views/*
+!storage/framework/views/.gitignore
+storage/app/*
+!storage/app/.gitignore
+bootstrap/cache/*.php
+!bootstrap/cache/.gitignore
+
+# Local databases
+database/database.sqlite
+database/database.sqlite-journal
+
+# Package manager logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Documentation & Host helper scripts
+DOCKER.md
+README.md
+run-docker.bat
+run-docker.sh
+scripts/

@@ -35,7 +35,7 @@ class EmpresaAdminSeeder extends Seeder
             [
                 'name' => 'Administrador',
                 'estado' => 'activo',
-                'password' => Hash::make(env('SEED_ADMIN_PASSWORD', Str::password(20))),
+                'password' => Hash::make(config('app.seed_admin_password', 'admin123456')),
                 'email_verified_at' => now(),
             ],
         );

@@ -49,11 +49,11 @@ class AuthFlowTest extends TestCase
         $this->get('/dashboard')->assertRedirect('/login');
     }
 
-    public function test_authenticated_user_can_load_dashboard_without_optional_erp_tables(): void
+    public function test_authenticated_user_can_load_dashboard_with_current_erp_schema(): void
     {
         $this->assertFalse(Schema::hasTable('videovigilancias'));
-        $this->assertFalse(Schema::hasTable('pagos'));
-        $this->assertFalse(Schema::hasTable('incidencias'));
+        $this->assertTrue(Schema::hasTable('pagos'));
+        $this->assertTrue(Schema::hasTable('incidencias'));
 
         $this->actingAs($this->makeUser('Administrador'))
             ->get('/dashboard')

@@ -1,9 +1,15 @@
 <?php
 
 use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\CongelamientoController;
 use App\Http\Controllers\GpsCommissioningController;
 use App\Http\Controllers\GpsConfigurationController;
 use App\Http\Controllers\GpsMonitorController;
+use App\Http\Controllers\GpsServiceCertificateController;
+use App\Http\Controllers\PagoController;
+use App\Http\Controllers\TechnicalHistoryCertificateController;
+use App\Http\Controllers\TechnicalSupportController;
+use App\Http\Controllers\VehiculoController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -73,175 +79,37 @@ Route::middleware('auth')->group(function () {
 
     // Vehiculos
     Route::middleware('permission:vehiculos.ver')->group(function () {
-        Route::get('/vehiculos', function () {
-            return Inertia::render('Vehiculos/Index', [
-                'vehiculos' => gpsMockVehiculos(),
-            ]);
-        })->name('vehiculos.index');
-
-        Route::get('/vehiculos/nuevo', function () {
-            return Inertia::render('Vehiculos/Form', [
-                'mode' => 'create',
-                'vehiculo' => null,
-                'clientes' => gpsMockClientes(),
-            ]);
-        })->name('vehiculos.create');
-
-        Route::get('/vehiculos/{id}/editar', function (int $id) {
-            $vehiculo = collect(gpsMockVehiculos())->firstWhere('id', $id);
-
-            abort_if(! $vehiculo, 404);
-
-            return Inertia::render('Vehiculos/Form', [
-                'mode' => 'edit',
-                'vehiculo' => $vehiculo,
-                'clientes' => gpsMockClientes(),
-            ]);
-        })->name('vehiculos.edit');
-
-        Route::get('/vehiculos/expediente/{id}', function (int $id) {
-            $vehiculo = collect(gpsMockVehiculos())->firstWhere('id', $id);
-
-            abort_if(! $vehiculo, 404);
-
-            return Inertia::render('Vehiculos/Expediente', [
-                'vehiculo' => $vehiculo,
-            ]);
-        })->name('vehiculos.expediente');
+        Route::get('/vehiculos', [VehiculoController::class, 'index'])->name('vehiculos.index');
+        Route::get('/vehiculos/nuevo', [VehiculoController::class, 'create'])->name('vehiculos.create');
+        Route::get('/vehiculos/{id}/editar', [VehiculoController::class, 'edit'])->name('vehiculos.edit');
+        Route::get('/vehiculos/expediente/{id}', [VehiculoController::class, 'show'])->name('vehiculos.expediente');
     });
+
+    Route::middleware('permission:vehiculos.crear')->post('/vehiculos', [VehiculoController::class, 'store'])
+        ->name('vehiculos.store');
+
+    Route::middleware('permission:vehiculos.editar')->patch('/vehiculos/{id}', [VehiculoController::class, 'update'])
+        ->name('vehiculos.update');
+    Route::middleware('permission:vehiculos.editar')->post('/vehiculos/{vehiculo}/congelar', [CongelamientoController::class, 'store'])->name('vehiculos.freeze');
+    Route::middleware('permission:vehiculos.editar')->post('/vehiculos/{vehiculo}/reactivar', [CongelamientoController::class, 'reactivate'])->name('vehiculos.reactivate');
+    Route::middleware('permission:incidencias.crear')->post('/vehiculos/{vehiculo}/incidencias', [TechnicalSupportController::class, 'storeIncident'])->name('vehiculos.incidents.store');
+    Route::middleware('permission:mantenimientos.crear')->post('/vehiculos/{vehiculo}/mantenimientos', [TechnicalSupportController::class, 'storeMaintenance'])->name('vehiculos.maintenance.store');
+    Route::middleware('permission:incidencias.editar')->patch('/incidencias/{incidencia}/cerrar', [TechnicalSupportController::class, 'closeIncident'])->name('incidents.close');
+    Route::middleware('permission:mantenimientos.editar')->patch('/mantenimientos/{mantenimiento}/cerrar', [TechnicalSupportController::class, 'closeMaintenance'])->name('maintenance.close');
 
     // Pagos
     Route::middleware('permission:pagos.ver')->group(function () {
-        Route::get('/pagos', function () {
-            return Inertia::render('Pagos/Index', [
-                'pagos' => gpsMockPagos(),
-            ]);
-        })->name('pagos.index');
-
-        Route::get('/pagos/nuevo/{vehiculoId?}', function (?int $vehiculoId = null) {
-            return Inertia::render('Pagos/Form', [
-                'vehiculos' => gpsMockVehiculos(),
-                'selectedVehiculoId' => $vehiculoId,
-            ]);
-        })->name('pagos.create');
-
-        Route::post('/pagos', function (Request $request) {
-            $payload = $request->validate([
-                'vehiculoId' => ['required', 'integer'],
-                'tipo' => ['required', 'string', 'in:renovacion,instalacion'],
-                'fechaPago' => ['required', 'date'],
-                'monto' => ['required', 'numeric', 'min:1'],
-                'mesCobertura' => ['nullable', 'date_format:Y-m'],
-                'banco' => ['required', 'string', 'max:80'],
-                'metodo' => ['required', 'string', 'max:80'],
-                'numeroOperacion' => ['nullable', 'string', 'max:120'],
-                'observacion' => ['nullable', 'string', 'max:500'],
-            ]);
-
-            $vehiculo = DB::table('vehiculos')
-                ->select('id', 'cliente_id')
-                ->where('id', (int) $payload['vehiculoId'])
-                ->first();
-
-            abort_if(! $vehiculo, 404);
-
-            $instalacion = DB::table('gps_instalaciones')
-                ->select('id', 'vehiculo_id', 'fecha_vencimiento', 'precio_renovacion')
-                ->where('vehiculo_id', (int) $payload['vehiculoId'])
-                ->where('status', 'installed')
-                ->where('es_activa', true)
-                ->first();
-
-            abort_if(! $instalacion, 404, 'La unidad no tiene instalacion GPS registrada.');
-
-            $mesCobertura = $payload['mesCobertura'] ?: substr($payload['fechaPago'], 0, 7);
-            $mesCoberturaDate = preg_match('/^\d{4}-\d{2}$/', $mesCobertura) ? $mesCobertura.'-01' : null;
-            $timestamp = now();
-            $userId = auth()->id();
-
-            DB::transaction(function () use ($payload, $vehiculo, $instalacion, $mesCobertura, $mesCoberturaDate, $timestamp, $userId) {
-                $pagoId = DB::table('pagos')->insertGetId([
-                    'empresa_id' => 1,
-                    'vehiculo_id' => (int) $vehiculo->id,
-                    'cliente_id' => (int) $vehiculo->cliente_id,
-                    'tipo_pago' => $payload['tipo'],
-                    'monto' => round((float) $payload['monto'], 2),
-                    'banco' => $payload['banco'],
-                    'metodo_pago' => $payload['metodo'],
-                    'numero_operacion' => $payload['numeroOperacion'] ?: null,
-                    'mes_cobertura' => $mesCoberturaDate,
-                    'observacion' => $payload['observacion'] ?: null,
-                    'fecha_pago' => $payload['fechaPago'],
-                    'estado_registro' => 'registrado',
-                    'user_id' => $userId,
-                    'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
-
-                if ($payload['tipo'] !== 'renovacion') {
-                    return;
-                }
-
-                $montoVideo = (float) (DB::table('videovigilancias')
-                    ->where('vehiculo_id', (int) $vehiculo->id)
-                    ->value('costo_adicional_mensual') ?? 0);
-
-                $fechaCalculada = gpsResolveCoverageEndDate([
-                    'fechaPago' => $payload['fechaPago'],
-                    'mesCobertura' => $mesCobertura,
-                ]);
-
-                $fechaAnterior = (string) $instalacion->fecha_vencimiento;
-                $fechaNueva = $fechaCalculada && $fechaCalculada > $fechaAnterior
-                    ? $fechaCalculada
-                    : $fechaAnterior;
-
-                DB::table('gps_instalaciones')
-                    ->where('id', (int) $instalacion->id)
-                    ->update([
-                        'fecha_vencimiento' => $fechaNueva,
-                        'updated_at' => $timestamp,
-                    ]);
-
-                DB::table('vehiculos')
-                    ->where('id', (int) $vehiculo->id)
-                    ->update([
-                        'estado_servicio' => gpsResolveEstadoByFecha($fechaNueva),
-                        'updated_at' => $timestamp,
-                    ]);
-
-                DB::table('renovaciones')->insert([
-                    'empresa_id' => 1,
-                    'vehiculo_id' => (int) $vehiculo->id,
-                    'pago_id' => $pagoId,
-                    'fecha_anterior' => $fechaAnterior,
-                    'fecha_nueva' => $fechaNueva,
-                    'periodo_meses' => 1,
-                    'monto_base' => round((float) $instalacion->precio_renovacion, 2),
-                    'monto_videovigilancia' => $montoVideo,
-                    'descuento' => 0,
-                    'cortesia' => 0,
-                    'monto_final' => round((float) $payload['monto'], 2),
-                    'observacion' => $payload['observacion'] ?: null,
-                    'user_id' => $userId,
-                    'ip_registro' => request()->ip(),
-                    'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
-            });
-
-            return redirect()
-                ->route('vehiculos.expediente', ['id' => (int) $payload['vehiculoId']])
-                ->with('success', 'Pago registrado en la base real y vigencia recalculada para esta unidad.');
-        })->name('pagos.store');
+        Route::get('/pagos', [PagoController::class, 'index'])->name('pagos.index');
+        Route::get('/pagos/nuevo/{vehiculoId?}', [PagoController::class, 'create'])->name('pagos.create');
     });
+
+    Route::middleware('permission:pagos.crear')->post('/pagos', [PagoController::class, 'store'])
+        ->name('pagos.store');
 
     // Renovaciones
     Route::middleware('permission:renovaciones.ver')->group(function () {
-        Route::get('/renovaciones', function () {
-            return Inertia::render('Renovaciones/Index', [
-                'renovaciones' => gpsPipelineRenovaciones(),
-            ]);
+        Route::get('/renovaciones', function (Request $request) {
+            return app(PagoController::class)->renewals($request);
         })->name('renovaciones.index');
     });
 
@@ -480,6 +348,8 @@ Route::middleware('auth')->group(function () {
         ->name('gps.configuration.index');
     Route::middleware('permission:vehiculos.ver')->get('/configuracion-gps/instalaciones/{installation}/comision', [GpsCommissioningController::class, 'show'])
         ->name('gps.configuration.installations.commission');
+    Route::middleware('permission:vehiculos.ver')->get('/vehiculos/{vehiculo}/constancia-servicio', [GpsServiceCertificateController::class, 'download'])->name('vehiculos.service-certificate');
+    Route::middleware('permission:vehiculos.ver')->get('/vehiculos/{vehiculo}/constancia-historial', [TechnicalHistoryCertificateController::class, 'download'])->name('vehiculos.history-certificate');
 
     Route::middleware('permission:vehiculos.crear')->group(function (): void {
         Route::post('/configuracion-gps/dispositivos', [GpsConfigurationController::class, 'storeDevice'])
@@ -605,7 +475,7 @@ if (! function_exists('gpsMockClientes')) {
                         'id',
                         'vehiculo_id',
                         'descripcion',
-                        'tecnico_responsable',
+                        'tecnico',
                         'fecha_reporte',
                         'estado',
                     ])
@@ -617,7 +487,7 @@ if (! function_exists('gpsMockClientes')) {
                             return [
                                 'id' => (int) $incidencia->id,
                                 'descripcion' => $incidencia->descripcion,
-                                'tecnico' => $incidencia->tecnico_responsable,
+                                'tecnico' => $incidencia->tecnico,
                                 'fechaReporte' => (string) $incidencia->fecha_reporte,
                                 'estado' => $incidencia->estado,
                             ];

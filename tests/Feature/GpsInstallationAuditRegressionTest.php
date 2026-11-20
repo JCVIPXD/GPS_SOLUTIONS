@@ -221,48 +221,54 @@ class GpsInstallationAuditRegressionTest extends TestCase
 
     private function createBillingTables(): void
     {
-        Schema::create('pagos', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('empresa_id');
-            $table->unsignedBigInteger('vehiculo_id');
-            $table->unsignedBigInteger('cliente_id');
-            $table->string('tipo_pago');
-            $table->decimal('monto', 10, 2);
-            $table->string('banco');
-            $table->string('metodo_pago');
-            $table->string('numero_operacion')->nullable();
-            $table->date('mes_cobertura')->nullable();
-            $table->text('observacion')->nullable();
-            $table->date('fecha_pago');
-            $table->string('estado_registro');
-            $table->unsignedBigInteger('user_id')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('pagos')) {
+            Schema::create('pagos', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('empresa_id');
+                $table->unsignedBigInteger('vehiculo_id');
+                $table->unsignedBigInteger('cliente_id');
+                $table->string('tipo_pago');
+                $table->decimal('monto', 10, 2);
+                $table->string('banco');
+                $table->string('metodo_pago');
+                $table->string('numero_operacion')->nullable();
+                $table->date('mes_cobertura')->nullable();
+                $table->text('observacion')->nullable();
+                $table->date('fecha_pago');
+                $table->string('estado_registro');
+                $table->unsignedBigInteger('user_id')->nullable();
+                $table->timestamps();
+            });
+        }
 
-        Schema::create('renovaciones', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('empresa_id');
-            $table->unsignedBigInteger('vehiculo_id');
-            $table->unsignedBigInteger('pago_id');
-            $table->date('fecha_anterior');
-            $table->date('fecha_nueva');
-            $table->unsignedSmallInteger('periodo_meses');
-            $table->decimal('monto_base', 10, 2);
-            $table->decimal('monto_videovigilancia', 10, 2);
-            $table->decimal('descuento', 10, 2);
-            $table->decimal('cortesia', 10, 2);
-            $table->decimal('monto_final', 10, 2);
-            $table->text('observacion')->nullable();
-            $table->unsignedBigInteger('user_id')->nullable();
-            $table->string('ip_registro')->nullable();
-            $table->timestamps();
-        });
+        if (! Schema::hasTable('renovaciones')) {
+            Schema::create('renovaciones', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('empresa_id');
+                $table->unsignedBigInteger('vehiculo_id');
+                $table->unsignedBigInteger('pago_id');
+                $table->date('fecha_anterior');
+                $table->date('fecha_nueva');
+                $table->unsignedSmallInteger('periodo_meses');
+                $table->decimal('monto_base', 10, 2);
+                $table->decimal('monto_videovigilancia', 10, 2);
+                $table->decimal('descuento', 10, 2);
+                $table->decimal('cortesia', 10, 2);
+                $table->decimal('monto_final', 10, 2);
+                $table->text('observacion')->nullable();
+                $table->unsignedBigInteger('user_id')->nullable();
+                $table->string('ip_registro')->nullable();
+                $table->timestamps();
+            });
+        }
 
-        Schema::create('videovigilancias', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('vehiculo_id');
-            $table->decimal('costo_adicional_mensual', 10, 2)->default(0);
-        });
+        if (! Schema::hasTable('videovigilancias')) {
+            Schema::create('videovigilancias', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('vehiculo_id');
+                $table->decimal('costo_adicional_mensual', 10, 2)->default(0);
+            });
+        }
     }
 
     private function createLegacyInstallationTable(bool $withVehicleUnique = true): void

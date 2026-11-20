@@ -1,4 +1,12 @@
-# Contexto Crítico - GPS SOLUTIONS
+# Documento migrado
+
+El contexto operativo y técnico actual se encuentra en [`docs/ESTADO_PROYECTO.md`](../docs/ESTADO_PROYECTO.md).
+
+Este archivo queda como referencia histórica para compatibilidad. En particular, sus referencias a PHP 8.2.12 y a migraciones/seeders pendientes están obsoletas.
+
+---
+
+# Contexto Crítico - GPS SOLUTIONS (histórico)
 
 **Fecha**: 2026-07-16  
 **Usuario**: JUAN CARLOS (JCTS0714)  

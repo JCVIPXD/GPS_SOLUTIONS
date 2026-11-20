@@ -1,4 +1,12 @@
-# Plan de Implementación - GPS SOLUTIONS
+# Documento migrado
+
+La planificación vigente se consolidó en [`docs/ESTADO_PROYECTO.md`](../docs/ESTADO_PROYECTO.md), dentro de la carpeta única de documentación del proyecto.
+
+Este archivo se conserva como **referencia histórica** para sesiones o herramientas de Claude anteriores. No debe usarse para decidir el siguiente paso: contiene bloqueantes y checklists que ya no reflejan el código actual.
+
+---
+
+# Plan de Implementación - GPS SOLUTIONS (histórico)
 
 **Proyecto**: GPS SOLUTIONS  
 **Framework**: Laravel 13.8 + Inertia.js 3.1  

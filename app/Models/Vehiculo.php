@@ -69,6 +69,16 @@ class Vehiculo extends Model
         return $this->hasMany(GpsInstallation::class, 'vehiculo_id');
     }
 
+    public function pagos(): HasMany
+    {
+        return $this->hasMany(Pago::class);
+    }
+
+    public function renovaciones(): HasMany
+    {
+        return $this->hasMany(Renovacion::class);
+    }
+
     public function activeGpsInstallation(): HasOne
     {
         return $this->hasOne(GpsInstallation::class, 'vehiculo_id')

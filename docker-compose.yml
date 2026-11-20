@@ -1,0 +1,68 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gps_solutions_app
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    environment:
+      APP_NAME: "GPS Solutions"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8000
+      APP_KEY: "base64:0kLJpqXe1/4Ly7y4auBFW1vzDiCwQtl+L975JJzx4jM="
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: gps_solutions
+      DB_USERNAME: gps_user
+      DB_PASSWORD: gps_password
+      SEED_ADMIN_PASSWORD: admin123456
+      SESSION_DRIVER: database
+      QUEUE_CONNECTION: database
+      CACHE_STORE: database
+      BROADCAST_CONNECTION: log
+      FILESYSTEM_DISK: local
+      LOG_CHANNEL: stack
+      LOG_LEVEL: info
+    volumes:
+      - gps_app_storage:/var/www/html/storage/app
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - gps_network
+
+  db:
+    image: mysql:8.0
+    container_name: gps_solutions_db
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: gps_solutions
+      MYSQL_USER: gps_user
+      MYSQL_PASSWORD: gps_password
+      MYSQL_ROOT_PASSWORD: gps_root_password
+    volumes:
+      - gps_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - gps_network
+
+volumes:
+  gps_db_data:
+    driver: local
+  gps_app_storage:
+    driver: local
+
+networks:
+  gps_network:
+    driver: bridge

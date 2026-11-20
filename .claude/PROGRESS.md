@@ -1,4 +1,12 @@
-# Progreso Real - GPS SOLUTIONS
+# Documento migrado
+
+El progreso real y vigente está consolidado en [`docs/ESTADO_PROYECTO.md`](../docs/ESTADO_PROYECTO.md).
+
+Este archivo se mantiene solo como bitácora histórica de sesiones previas. No es una fuente activa de estado porque contiene secciones contradictorias y obsoletas.
+
+---
+
+# Progreso Real - GPS SOLUTIONS (histórico)
 
 **Última actualización**: 2026-07-23 (Sesión 4)  
 **Sesión**: Frontend de Monitoreo GPS conectado al backend real  
